@@ -9,6 +9,125 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      users: {
+        Row: {
+          id: string;
+          email: string;
+          first_name: string;
+          last_name: string;
+          provider: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          email: string;
+          first_name: string;
+          last_name: string;
+          provider: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          email?: string;
+          first_name?: string;
+          last_name?: string;
+          provider?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      check_ins: {
+        Row: {
+          id: string;
+          user_id: string;
+          checked_in_at: string;
+          date: string;
+          bonus_entry: boolean;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          checked_in_at?: string;
+          date?: string;
+          bonus_entry?: boolean;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          checked_in_at?: string;
+          date?: string;
+          bonus_entry?: boolean;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "check_ins_user_id_fkey";
+            columns: ["user_id"];
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          }
+        ];
+      };
+      winners: {
+        Row: {
+          id: string;
+          user_id: string;
+          date: string;
+          prize_amount: number;
+          total_entries: number;
+          selected_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          date: string;
+          prize_amount: number;
+          total_entries: number;
+          selected_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          date?: string;
+          prize_amount?: number;
+          total_entries?: number;
+          selected_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "winners_user_id_fkey";
+            columns: ["user_id"];
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          }
+        ];
+      };
+      pool_status: {
+        Row: {
+          id: string;
+          date: string;
+          total_entries: number;
+          pool_amount: number;
+          winner_selected: boolean;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          date: string;
+          total_entries?: number;
+          pool_amount?: number;
+          winner_selected?: boolean;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          date?: string;
+          total_entries?: number;
+          pool_amount?: number;
+          winner_selected?: boolean;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       frameworks: {
         Row: {
           description: string;

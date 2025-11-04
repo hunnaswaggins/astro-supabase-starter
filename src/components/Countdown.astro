@@ -1,0 +1,103 @@
+---
+---
+
+<div class="mb-8 bg-gray-800 rounded-lg p-6 border-2 border-gray-700">
+  <div class="text-center">
+    <h2 class="text-xl font-semibold text-white mb-2">Time Until Drawing</h2>
+    <div id="countdown" class="text-5xl font-bold text-blue-400 font-mono">
+      --:--:--
+    </div>
+    <div id="drawing-status" class="mt-4 text-lg text-gray-400"></div>
+  </div>
+</div>
+
+<script>
+  let countdownInterval: number | null = null;
+  let drawingInterval: number | null = null;
+
+  function updateCountdown() {
+    const now = new Date();
+    const cst = new Date(now.toLocaleString('en-US', { timeZone: 'America/Chicago' }));
+    
+    const targetTime = new Date(cst);
+    targetTime.setHours(19, 30, 0, 0);
+    
+    if (cst.getHours() >= 19 && cst.getMinutes() >= 30) {
+      targetTime.setDate(targetTime.getDate() + 1);
+    }
+    
+    const diff = targetTime.getTime() - cst.getTime();
+    
+    const countdownEl = document.getElementById('countdown');
+    const statusEl = document.getElementById('drawing-status');
+    
+    if (!countdownEl || !statusEl) return;
+    
+    const hours = Math.floor(diff / (1000 * 60 * 60));
+    const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+    const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+    
+    if (diff <= 0 && diff > -90000) {
+      if (countdownInterval) {
+        clearInterval(countdownInterval);
+        countdownInterval = null;
+      }
+      
+      const drawingTime = Math.abs(diff);
+      const drawingSeconds = Math.floor(90 - (drawingTime / 1000));
+      
+      if (drawingSeconds > 0) {
+        countdownEl.textContent = `00:${drawingSeconds.toString().padStart(2, '0')}`;
+        countdownEl.classList.remove('text-blue-400');
+        countdownEl.classList.add('text-red-500');
+        statusEl.textContent = 'Drawing in progress!';
+        statusEl.classList.add('text-red-400', 'font-bold', 'animate-pulse');
+      } else {
+        selectWinner();
+      }
+    } else if (diff <= -90000) {
+      countdownEl.textContent = 'COMPLETE';
+      statusEl.textContent = 'Winner has been selected!';
+      statusEl.classList.remove('animate-pulse');
+      if (drawingInterval) {
+        clearInterval(drawingInterval);
+        drawingInterval = null;
+      }
+      if (countdownInterval) {
+        clearInterval(countdownInterval);
+        countdownInterval = null;
+      }
+    } else {
+      countdownEl.textContent = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+      statusEl.textContent = 'Next drawing at 7:30 PM CST';
+    }
+  }
+
+  async function selectWinner() {
+    try {
+      const response = await fetch('/.netlify/functions/select-winner', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+      });
+
+      const data = await response.json();
+      
+      if (data.success) {
+        const statusEl = document.getElementById('drawing-status');
+        if (statusEl) {
+          statusEl.textContent = `Winner: ${data.winner.firstName} ${data.winner.lastInitial}. - $${data.winner.prizeAmount.toFixed(2)}`;
+          statusEl.classList.remove('animate-pulse');
+        }
+        
+        setTimeout(() => {
+          location.reload();
+        }, 5000);
+      }
+    } catch (error) {
+      console.error('Failed to select winner:', error);
+    }
+  }
+
+  countdownInterval = window.setInterval(updateCountdown, 1000);
+  updateCountdown();
+</script>

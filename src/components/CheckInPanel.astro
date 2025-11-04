@@ -1,0 +1,190 @@
+---
+interface Props {
+  totalCheckIns: number;
+  poolAmount: string;
+  userId: string | null;
+}
+
+const { totalCheckIns, poolAmount, userId } = Astro.props;
+---
+
+<div class="bg-gray-800 rounded-lg p-6 border-2 border-gray-700">
+  <div class="mb-6">
+    <h2 class="text-2xl font-bold text-white mb-2">Users Checked In</h2>
+    <p class="text-5xl font-bold text-green-400" id="check-in-count">
+      {totalCheckIns}
+    </p>
+  </div>
+
+  <div class="mb-6">
+    <h3 class="text-xl font-semibold text-white mb-2">Current Pool:</h3>
+    <p class="text-4xl font-bold text-yellow-400" id="pool-amount">
+      ${poolAmount}
+    </p>
+  </div>
+
+  {userId ? (
+    <>
+      <button
+        id="check-in-btn"
+        class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-6 px-8 rounded-lg text-2xl transition-colors disabled:bg-gray-600 disabled:cursor-not-allowed mb-4"
+      >
+        Check In Now
+      </button>
+
+      <button
+        id="share-btn"
+        class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-6 rounded-lg transition-colors"
+      >
+        Share with a Friend for Bonus Entry
+      </button>
+    </>
+  ) : (
+    <div class="text-center text-gray-400">
+      <p>Please sign in to check in</p>
+    </div>
+  )}
+</div>
+
+<div id="ad-modal" class="hidden fixed inset-0 bg-black bg-opacity-75 z-50 flex items-center justify-center">
+  <div class="bg-gray-900 rounded-lg p-6 max-w-2xl w-full mx-4">
+    <div class="relative">
+      <button
+        id="close-ad-btn"
+        class="hidden absolute top-2 right-2 bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded"
+      >
+        Close
+      </button>
+      <div id="video-ad-container" class="mb-4">
+        <div class="bg-gray-800 aspect-video flex items-center justify-center text-white text-xl">
+          <div class="text-center">
+            <p class="mb-2">Video Ad Playing...</p>
+            <p class="text-4xl font-bold" id="ad-timer">30</p>
+          </div>
+        </div>
+      </div>
+      <div id="picture-ad-container" class="hidden mb-4">
+        <img src="/images/ad-placeholder.jpg" alt="Advertisement" class="w-full rounded" />
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  let adTimer: number | null = null;
+  let countdown = 30;
+
+  const checkInBtn = document.getElementById('check-in-btn');
+  const shareBtn = document.getElementById('share-btn');
+  const adModal = document.getElementById('ad-modal');
+  const closeAdBtn = document.getElementById('close-ad-btn');
+  const adTimerEl = document.getElementById('ad-timer');
+  const videoAdContainer = document.getElementById('video-ad-container');
+  const pictureAdContainer = document.getElementById('picture-ad-container');
+
+  async function handleCheckIn(bonusEntry = false) {
+    const userId = localStorage.getItem('userId');
+    if (!userId) {
+      alert('Please sign in first');
+      return;
+    }
+
+    adModal?.classList.remove('hidden');
+    
+    const now = new Date();
+    const targetTime = new Date(now);
+    targetTime.setHours(19, 30, 0, 0);
+    const timeUntilTarget = targetTime.getTime() - now.getTime();
+    
+    const showPictureAd = timeUntilTarget < 30000 && timeUntilTarget > 0;
+
+    if (showPictureAd) {
+      videoAdContainer?.classList.add('hidden');
+      pictureAdContainer?.classList.remove('hidden');
+      closeAdBtn?.classList.remove('hidden');
+      countdown = 0;
+    } else {
+      videoAdContainer?.classList.remove('hidden');
+      pictureAdContainer?.classList.add('hidden');
+      countdown = 30;
+      
+      adTimer = window.setInterval(() => {
+        countdown--;
+        if (adTimerEl) adTimerEl.textContent = countdown.toString();
+        
+        if (countdown <= 0) {
+          if (adTimer) clearInterval(adTimer);
+          closeAdBtn?.classList.remove('hidden');
+        }
+      }, 1000);
+    }
+
+    if (countdown === 0) {
+      await submitCheckIn(bonusEntry);
+    } else {
+      setTimeout(async () => {
+        await submitCheckIn(bonusEntry);
+      }, 30000);
+    }
+  }
+
+  async function submitCheckIn(bonusEntry: boolean) {
+    const userId = localStorage.getItem('userId');
+    
+    try {
+      const response = await fetch('/.netlify/functions/checkin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId, bonusEntry }),
+      });
+
+      const data = await response.json();
+      
+      if (data.success) {
+        const checkInCount = document.getElementById('check-in-count');
+        const poolAmount = document.getElementById('pool-amount');
+        
+        if (checkInCount) checkInCount.textContent = data.totalEntries.toString();
+        if (poolAmount) poolAmount.textContent = `$${data.poolAmount.toFixed(2)}`;
+        
+        adModal?.classList.add('hidden');
+        alert('Successfully checked in!');
+        location.reload();
+      } else {
+        alert(data.error || 'Failed to check in');
+        adModal?.classList.add('hidden');
+      }
+    } catch (error) {
+      console.error('Check-in error:', error);
+      alert('Failed to check in');
+      adModal?.classList.add('hidden');
+    }
+  }
+
+  checkInBtn?.addEventListener('click', () => handleCheckIn(false));
+  
+  shareBtn?.addEventListener('click', async () => {
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: 'Daily Check-In Pool',
+          text: 'Join me for a chance to win the daily pool!',
+          url: window.location.href,
+        });
+        await handleCheckIn(true);
+      } catch (error) {
+        console.error('Share error:', error);
+      }
+    } else {
+      const shareUrl = window.location.href;
+      navigator.clipboard.writeText(shareUrl);
+      alert('Link copied to clipboard!');
+      await handleCheckIn(true);
+    }
+  });
+
+  closeAdBtn?.addEventListener('click', () => {
+    if (adTimer) clearInterval(adTimer);
+    adModal?.classList.add('hidden');
+  });
+</script>

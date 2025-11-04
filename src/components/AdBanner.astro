@@ -1,0 +1,67 @@
+---
+interface Ad {
+  id: string;
+  image: string;
+  link: string;
+  alt: string;
+}
+
+const ads: Ad[] = [
+  { id: '1', image: '/images/ad1.jpg', link: '#', alt: 'Advertisement 1' },
+  { id: '2', image: '/images/ad2.jpg', link: '#', alt: 'Advertisement 2' },
+  { id: '3', image: '/images/ad3.jpg', link: '#', alt: 'Advertisement 3' },
+  { id: '4', image: '/images/ad4.jpg', link: '#', alt: 'Advertisement 4' },
+];
+---
+
+<div class="w-full overflow-hidden bg-gray-900 border-b-2 border-gray-700">
+  <div class="ad-scroll flex gap-4 py-3">
+    {ads.map((ad) => (
+      <a
+        href={ad.link}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="flex-shrink-0 w-64 h-24 overflow-hidden rounded-lg bg-gray-800 hover:opacity-80 transition-opacity"
+      >
+        <img
+          src={ad.image}
+          alt={ad.alt}
+          class="w-full h-full object-cover"
+        />
+      </a>
+    ))}
+    {ads.map((ad) => (
+      <a
+        href={ad.link}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="flex-shrink-0 w-64 h-24 overflow-hidden rounded-lg bg-gray-800 hover:opacity-80 transition-opacity"
+      >
+        <img
+          src={ad.image}
+          alt={ad.alt}
+          class="w-full h-full object-cover"
+        />
+      </a>
+    ))}
+  </div>
+</div>
+
+<style>
+  @keyframes scroll {
+    0% {
+      transform: translateX(0);
+    }
+    100% {
+      transform: translateX(-50%);
+    }
+  }
+
+  .ad-scroll {
+    animation: scroll 20s linear infinite;
+  }
+
+  .ad-scroll:hover {
+    animation-play-state: paused;
+  }
+</style>

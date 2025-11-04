@@ -1,0 +1,84 @@
+---
+interface Winner {
+  firstName: string;
+  lastInitial: string;
+  prizeAmount: number;
+  date: string;
+}
+
+interface Props {
+  latestWinner: Winner | null;
+  previousWinners: Winner[];
+}
+
+const { latestWinner, previousWinners } = Astro.props;
+---
+
+<div class="bg-gray-800 rounded-lg p-6 border-2 border-gray-700">
+  <h2 class="text-2xl font-bold text-white mb-4">Last Night's Winner</h2>
+  
+  {latestWinner ? (
+    <div class="bg-gradient-to-r from-yellow-600 to-yellow-500 rounded-lg p-6 mb-4">
+      <p class="text-3xl font-bold text-white mb-2">
+        {latestWinner.firstName} {latestWinner.lastInitial}.
+      </p>
+      <p class="text-2xl font-semibold text-yellow-100">
+        Won ${latestWinner.prizeAmount.toFixed(2)}
+      </p>
+      <p class="text-sm text-yellow-200 mt-2">
+        {new Date(latestWinner.date).toLocaleDateString()}
+      </p>
+    </div>
+  ) : (
+    <div class="bg-gray-700 rounded-lg p-6 mb-4">
+      <p class="text-gray-400 text-center">No winners yet today</p>
+    </div>
+  )}
+
+  <button
+    id="show-previous-btn"
+    class="w-full bg-purple-600 hover:bg-purple-700 text-white font-semibold py-3 px-6 rounded-lg transition-colors"
+  >
+    Show Previous Winners
+  </button>
+
+  <div id="previous-winners" class="hidden mt-4 space-y-2 max-h-96 overflow-y-auto">
+    {previousWinners && previousWinners.length > 0 ? (
+      previousWinners.map((winner) => (
+        <div class="bg-gray-700 rounded-lg p-4 flex justify-between items-center">
+          <div>
+            <p class="text-white font-semibold">
+              {winner.firstName} {winner.lastInitial}.
+            </p>
+            <p class="text-gray-400 text-sm">
+              {new Date(winner.date).toLocaleDateString()}
+            </p>
+          </div>
+          <p class="text-yellow-400 font-bold">
+            ${winner.prizeAmount.toFixed(2)}
+          </p>
+        </div>
+      ))
+    ) : (
+      <p class="text-gray-400 text-center py-4">No previous winners</p>
+    )}
+  </div>
+</div>
+
+<script>
+  const showPreviousBtn = document.getElementById('show-previous-btn');
+  const previousWinners = document.getElementById('previous-winners');
+  let isShowing = false;
+
+  showPreviousBtn?.addEventListener('click', () => {
+    isShowing = !isShowing;
+    
+    if (isShowing) {
+      previousWinners?.classList.remove('hidden');
+      if (showPreviousBtn) showPreviousBtn.textContent = 'Hide Previous Winners';
+    } else {
+      previousWinners?.classList.add('hidden');
+      if (showPreviousBtn) showPreviousBtn.textContent = 'Show Previous Winners';
+    }
+  });
+</script>
